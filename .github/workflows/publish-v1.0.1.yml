@@ -1,0 +1,32 @@
+name: Publish test fixture v1.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['releases/GitDeck-TestPlugin-v1.0.1.zip']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and publish the passive fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=GitDeck-TestPlugin-v1.0.1.zip
+          echo "5afc56b0e71bf7157d45a8631c4a960294128b906b3ab3710da4e2e711b61218  releases/$asset" | sha256sum -c -
+          unzip -t "releases/$asset"
+          gh release create v1.0.1 "releases/$asset" --target "$GITHUB_SHA" --latest \
+            --title "GitDeck-TestPlugin v1.0.1" \
+            --notes "Version-only update for GitDeck integration testing. The panel now displays **Installed version: v1.0.1**. No new permissions, backend or background activity.
+
+          Update through GitDeck or install **GitDeck-TestPlugin-v1.0.1.zip** from Assets using Decky."
+          gh release download v1.0.1 --pattern "$asset" --dir "$RUNNER_TEMP/verify"
+          cmp "releases/$asset" "$RUNNER_TEMP/verify/$asset"
